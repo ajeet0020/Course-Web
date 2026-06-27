@@ -1,0 +1,65 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id            String        @id @default(uuid())
+  name          String?
+  email         String        @unique
+  password_hash String?
+  role          String        @default("student") // "student" or "admin"
+  createdAt     DateTime      @default(now())
+  progress      Progress[]
+  certificates  Certificate[]
+}
+
+model Course {
+  id           String        @id @default(uuid())
+  title        String
+  description  String
+  thumbnailUrl String?
+  createdAt    DateTime      @default(now())
+  lessons      Lesson[]
+  certificates Certificate[]
+}
+
+model Lesson {
+  id        String     @id @default(uuid())
+  courseId  String
+  course    Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title     String
+  videoUrl  String?
+  order     Int
+  createdAt DateTime   @default(now())
+  progress  Progress[]
+}
+
+model Progress {
+  id             String    @id @default(uuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId       String
+  lesson         Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  watchedSeconds Int       @default(0)
+  isCompleted    Boolean   @default(false)
+  completedAt    DateTime?
+
+  @@unique([userId, lessonId])
+}
+
+model Certificate {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId   String
+  course     Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  issuedDate DateTime @default(now())
+  pdfUrl     String
+
+  @@unique([userId, courseId])
+}
